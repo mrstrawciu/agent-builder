@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Agent {
+  id                String          @id @default(cuid())
+  name              String
+  description       String          @default("")
+  mainPrompt        String          @db.Text
+  orchestrationMode String          @default("sequential")
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  subAgents         SubAgent[]
+  knowledgeFiles    KnowledgeFile[]
+}
+
+model SubAgent {
+  id           String @id @default(cuid())
+  agentId      String
+  agent        Agent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  name         String
+  systemPrompt String @db.Text
+  temperature  Float  @default(0.7)
+  model        String @default("claude-sonnet-4-20250514")
+  orderIndex   Int
+
+  @@index([agentId])
+}
+
+model KnowledgeFile {
+  id        String   @id @default(cuid())
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  filename  String
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([agentId])
+}
